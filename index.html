@@ -115,6 +115,8 @@ ol.refs{padding-left:1.2em;margin:0;display:flex;flex-direction:column;gap:6px;f
 .deck .dn{font:400 1.6rem var(--display)}
 .deck .ds{font-size:.85rem;opacity:.9}
 .deck .dc{font-size:.75rem;opacity:.85;margin-top:6px}
+.decks{grid-template-columns:1fr;max-width:280px;width:100%;margin:0 auto;box-sizing:border-box}
+.deck.m{height:220px;background:linear-gradient(135deg,var(--s) 0 50%,var(--k) 50% 100%);box-shadow:4px 4px 0 var(--bg),6px 6px 0 var(--fg),10px 10px 0 var(--bg),12px 12px 0 var(--fg)}
 .deck:active{transform:translate(2px,2px)}
 .who{font-weight:700;font-size:1.15rem;margin:0}
 .card.s .who{color:var(--s)} .card.k .who{color:var(--k)}
@@ -159,8 +161,7 @@ ol.refs{padding-left:1.2em;margin:0;display:flex;flex-direction:column;gap:6px;f
 
     <div id="pickArea">
       <div class="decks" id="decks">
-        <button class="deck s" id="deckSan"><span class="dn">Sanning</span><span class="ds">Du svarar på en fråga</span><span class="dc" id="cntS"></span></button>
-        <button class="deck k" id="deckKon"><span class="dn">Konka</span><span class="ds">Du gör ett uppdrag</span><span class="dc" id="cntK"></span></button>
+        <button class="deck m" id="deckAll"><span class="dn">Dra ett kort</span><span class="ds">Sanning eller konka, kortet avgör</span><span class="dc" id="cntAll"></span></button>
       </div>
       <div id="wheelArea" hidden>
         <div class="wheelbox">
@@ -193,7 +194,7 @@ ol.refs{padding-left:1.2em;margin:0;display:flex;flex-direction:column;gap:6px;f
           <h3>Så spelar ni</h3>
           <ul class="rules">
             <li>Ni turas om. Namnet högst upp visar vems tur det är.</li>
-            <li>Den vars tur det är drar ett kort (eller snurrar) och läser det högt. Kortet talar alltid till den som drog det, och den andra nämns med namn.</li>
+            <li>Den vars tur det är drar översta kortet i högen (eller snurrar hjulet). Det är lika stor chans att det blir sanning som konka. Läs kortet högt. Kortet talar alltid till den som drog det, och den andra nämns med namn.</li>
             <li>Överst på kortet står vem som svarar eller gör. ”Ni gör båda” betyder att ni gör det tillsammans.</li>
             <li>Tryck Klar när kortet är gjort. Då går turen över.</li>
           </ul>
@@ -505,8 +506,8 @@ $("tBtn").onclick = ()=>{
 function renderTurn(){
   $("lab-p0").classList.toggle("turn",turn===0); $("lab-p1").classList.toggle("turn",turn===1);
   $("turnName").textContent = A();
-  $("turnHint").textContent = current ? "Läs kortet högt." : (mode==="deck" ? "Dra ett kort: sanning eller konka." : "Snurra hjulet.");
-  $("cntS").textContent = left("S")+" kort"; $("cntK").textContent = left("K")+" kort";
+  $("turnHint").textContent = current ? "Läs kortet högt." : (mode==="deck" ? "Dra översta kortet i högen." : "Snurra hjulet.");
+  $("cntAll").textContent = (left("S")+left("K"))+" kort i högen";
   $("decks").hidden = mode!=="deck"; $("wheelArea").hidden = mode!=="wheel";
 }
 function newTurn(){
@@ -542,8 +543,7 @@ function spin(){
 }
 $("spin").onclick = spin;
 function toTop(){ $("turnbox").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}); }
-$("deckSan").onclick = ()=>{showCard(draw("S"),"S"); flip(); toTop();};
-$("deckKon").onclick = ()=>{showCard(draw("K"),"K"); flip(); toTop();};
+$("deckAll").onclick = ()=>{ let t = Math.random()<.5?"S":"K"; if(!pool(t).length) t = t==="S"?"K":"S"; showCard(draw(t),t); flip(); toTop(); };
 $("redraw").onclick = ()=>{ if(current){ showCard(draw(current.t), current.t); flip(); } };
 $("done").onclick = ()=>{ turn = 1-turn; store.set("turn",turn); newTurn(); toTop(); };
 document.querySelectorAll('input[name="mode"]').forEach(r=>{ r.checked = r.value===mode; r.addEventListener("change",()=>{ mode=r.value; store.set("mode",mode); newTurn(); }); });
