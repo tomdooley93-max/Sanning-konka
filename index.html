@@ -460,7 +460,8 @@ function draw(t){
 
 // --- namn ---
 const nm = i => (names[i]||"").trim() || ("Spelare "+(i+1));
-const A = () => nm(turn), B = () => nm(1-turn);
+// Den som drar kortet läser upp det. Kortet riktar sig (du) till motparten.
+const A = () => nm(1-turn), B = () => nm(turn);
 function fill(s){ return esc(s).replace(/\{A\}/g,'<span class="nm">'+esc(A())+'</span>').replace(/\{B\}/g,'<span class="nm">'+esc(B())+'</span>'); }
 function whoLine(it){
   switch(it.who){
@@ -492,7 +493,7 @@ function showCard(it, t){
   $("cBase").hidden = true; $("infoBtn").setAttribute("aria-expanded","false"); $("infoBtn").hidden = false;
   $("cBase").innerHTML = "<b>Bygger på:</b> "+esc(it.note||it.cat.base)+" <span>("+esc(refs)+")</span>";
   $("timer").hidden = !it.timer; if(it.timer){ $("tOut").value = fmt(it.timer); $("tBtn").textContent="Starta timer"; }
-  $("done").textContent = "Klar, turen går till "+B();
+  $("done").textContent = "Klar, nu drar "+nm(1-turn);
   renderTurn();
 }
 function flip(){ const c=$("card"); c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); }
@@ -509,8 +510,8 @@ $("tBtn").onclick = ()=>{
 
 function renderTurn(){
   $("lab-p0").classList.toggle("turn",turn===0); $("lab-p1").classList.toggle("turn",turn===1);
-  $("turnName").textContent = A();
-  $("turnHint").textContent = current ? "Läs kortet högt." : (mode==="deck" ? "Dra översta kortet i högen." : "Snurra hjulet.");
+  $("turnName").textContent = nm(turn);
+  $("turnHint").textContent = current ? "Läs kortet högt för "+nm(1-turn)+"." : (mode==="deck" ? "Dra ett kort och läs det högt för "+nm(1-turn)+"." : "Snurra hjulet och läs kortet högt för "+nm(1-turn)+".");
   $("cntAll").textContent = (left("S")+left("K"))+" kort i högen";
   $("decks").hidden = mode!=="deck"; $("wheelArea").hidden = mode!=="wheel";
 }
