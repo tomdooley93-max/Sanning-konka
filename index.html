@@ -34,10 +34,11 @@ body{font-family:var(--body);font-size:16px;line-height:1.5}
 html,body{margin:0;min-height:100%}
 body{min-height:100dvh}
 .fs{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);display:grid;place-items:center;cursor:pointer;padding:0}
-.wrap{min-height:100dvh;box-sizing:border-box;max-width:640px;margin:0 auto;padding-top:max(20px,calc(env(safe-area-inset-top,0px) + 8px));padding-bottom:max(48px,env(safe-area-inset-bottom,0px));
+.wrap{min-height:100dvh;box-sizing:border-box;max-width:640px;margin:0 auto;padding-top:0;padding-bottom:max(48px,env(safe-area-inset-bottom,0px));
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   display:flex;flex-direction:column;gap:20px}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap;position:sticky;top:0;z-index:5;background:var(--bg);padding:max(16px,calc(env(safe-area-inset-top,0px) + 8px)) 0 10px;margin-bottom:-10px}
+html,body{overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 header h1{min-width:0;font-size:clamp(1.35rem,6.2vw,1.9rem)}
 h1{font-family:var(--display);font-weight:400;font-size:1.9rem;line-height:1.1;margin:0;text-wrap:balance}
 h1 .s{color:var(--s)} h1 .k{color:var(--k)}
@@ -568,7 +569,7 @@ function spin(){
   }, reduce?50:3700);
 }
 $("spin").onclick = spin;
-function toTop(){ $("turnbox").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}); }
+function toTop(){ window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }
 $("deckAll").onclick = ()=>{ let t = Math.random()<.5?"S":"K"; if(!pool(t).length) t = t==="S"?"K":"S"; showCard(draw(t),t); flip(); toTop(); };
 $("redraw").onclick = ()=>{ if(current){ showCard(draw(current.t), current.t); flip(); } };
 $("done").onclick = ()=>{ turn = (turn+1) % seq().length; store.set("turn2",turn); newTurn(); toTop(); };
