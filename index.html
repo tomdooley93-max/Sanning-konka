@@ -37,7 +37,8 @@ body{min-height:100dvh}
 .wrap{min-height:100dvh;box-sizing:border-box;max-width:640px;margin:0 auto;padding-top:max(20px,calc(env(safe-area-inset-top,0px) + 8px));padding-bottom:max(48px,env(safe-area-inset-bottom,0px));
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   display:flex;flex-direction:column;gap:20px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap}
+header h1{min-width:0;font-size:clamp(1.35rem,6.2vw,1.9rem)}
 h1{font-family:var(--display);font-weight:400;font-size:1.9rem;line-height:1.1;margin:0;text-wrap:balance}
 h1 .s{color:var(--s)} h1 .k{color:var(--k)}
 h2{font-family:var(--display);font-weight:400;font-size:1.35rem;margin:0;text-wrap:balance}
@@ -131,13 +132,23 @@ ol.refs{padding-left:1.2em;margin:0;display:flex;flex-direction:column;gap:6px;f
 @keyframes flip{0%{transform:perspective(1000px) rotateY(-180deg) scale(.92)}50%{transform:perspective(1000px) rotateY(-90deg) scale(.96)}100%{transform:perspective(1000px) rotateY(0) scale(1)}}
 @keyframes cover{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce){.card.flip,.card.flip::after{animation:none}.card.flip::after{opacity:0}}
+.hbtns{display:flex;gap:8px}
+.backdrop{position:fixed;inset:0;background:rgba(10,8,20,.45);z-index:10}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(360px,88vw);background:var(--card);border-left:1px solid var(--line);z-index:11;overflow-y:auto;box-sizing:border-box;
+  padding:max(20px,calc(env(safe-area-inset-top,0px) + 8px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) 20px;
+  display:flex;flex-direction:column;gap:8px;animation:slidein .22s ease-out}
+.phead{display:flex;justify-content:space-between;align-items:center}
+.panel .set{padding-top:8px;gap:20px}
+.panel h3{margin-bottom:8px}
+@keyframes slidein{from{transform:translateX(100%)}to{transform:none}}
+@media (prefers-reduced-motion: reduce){.panel{animation:none}}
 .after{font-size:.95rem;margin:0;padding:10px 12px;border-radius:10px;background:var(--bg)}
 </style>
 
 <div class="wrap">
   <header>
     <h1><span class="s">Sanning</span> eller <span class="k">konka</span></h1>
-    <button class="fs" id="fsBtn" aria-label="Helskärm" title="Helskärm"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path id="fsIcon" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <span class="hbtns"><button class="fs" id="gearBtn" aria-label="Inställningar" title="Inställningar" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="fs" id="fsBtn" aria-label="Helskärm" title="Helskärm"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path id="fsIcon" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></span>
   </header>
 
   <main id="view-play" style="display:flex;flex-direction:column;gap:18px">
@@ -187,42 +198,6 @@ ol.refs{padding-left:1.2em;margin:0;display:flex;flex-direction:column;gap:6px;f
       <p class="base" id="cBase" hidden></p>
     </article>
 
-    <details class="settings">
-      <summary>Inställningar och regler</summary>
-      <div class="set">
-        <div>
-          <h3>Så spelar ni</h3>
-          <ul class="rules">
-            <li>Ni turas om. Namnet högst upp visar vems tur det är.</li>
-            <li>Den vars tur det är drar översta kortet i högen (eller snurrar hjulet). Det är lika stor chans att det blir sanning som konka. Läs kortet högt. Kortet talar alltid till den som drog det, och den andra nämns med namn.</li>
-            <li>Överst på kortet står vem som svarar eller gör. ”Ni gör båda” betyder att ni gör det tillsammans.</li>
-            <li>Tryck Klar när kortet är gjort. Då går turen över.</li>
-          </ul>
-        </div>
-        <div>
-          <h3>Djup</h3>
-          <div class="seg" role="radiogroup" aria-label="Djup">
-            <label><input type="radio" name="lvl" value="1">Lätt</label>
-            <label><input type="radio" name="lvl" value="2" checked>Djupare</label>
-            <label><input type="radio" name="lvl" value="3">Allt</label>
-          </div>
-          <p class="small">Precis som Arons 36 frågor går det att börja lätt och öka djupet under kvällen.</p>
-        </div>
-        <div><h3>Sanning, kategorier</h3><div class="chips" id="chipsS"></div></div>
-        <div><h3>Konka, kategorier</h3><div class="chips" id="chipsK"></div></div>
-        <div>
-          <h3>Regler</h3>
-          <ul class="rules">
-            <li>Båda får alltid hoppa över ett kort, utan förklaring och utan straff.</li>
-            <li>Den som lyssnar försöker förstå, inte försvara sig eller lösa.</li>
-            <li>Det som sägs i spelet används inte som vapen i nästa bråk.</li>
-          </ul>
-        </div>
-        <button class="btn" id="toSrc">Läs om forskningen bakom korten</button>
-        <button class="btn" id="reset">Börja om med alla kort</button>
-        <p class="small" id="count"></p>
-      </div>
-    </details>
   </main>
 
   <main id="view-src" class="src" hidden>
@@ -262,6 +237,24 @@ ol.refs{padding-left:1.2em;margin:0;display:flex;flex-direction:column;gap:6px;f
     </section>
   </main>
 </div>
+  <div class="backdrop" id="backdrop" hidden></div>
+  <aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
+    <div class="phead"><h2 id="panelTitle">Inställningar</h2><button class="fs" id="closePanel" aria-label="Stäng"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="set">
+      <div>
+        <h3>Djup</h3>
+        <div class="seg" role="radiogroup" aria-label="Djup">
+          <label><input type="radio" name="lvl" value="1">Lätt</label>
+          <label><input type="radio" name="lvl" value="2" checked>Djupare</label>
+          <label><input type="radio" name="lvl" value="3">Allt</label>
+        </div>
+      </div>
+      <div><h3>Ämnen</h3><div class="chips" id="chips"></div></div>
+      <p class="small" id="count"></p>
+      <button class="btn" id="reset">Börja om med alla kort</button>
+      <button class="btn" id="toSrc">Läs om forskningen bakom korten</button>
+    </div>
+  </aside>
 <script>
 const REFS = {
   aron97:"Aron, A., Melinat, E., Aron, E. N., Vallone, R. D. & Bator, R. J. (1997). The experimental generation of interpersonal closeness. Personality and Social Psychology Bulletin, 23(4), 363–377.",
@@ -426,12 +419,23 @@ const CATS = {
  ]
 };
 
+// Förenklade ämnen: varje kategori hör till ett av fem ämnen
+const GROUPS = [
+  {id:"bakgrund", name:"Uppväxt & familj", cats:["ursprung","familj"]},
+  {id:"vardag", name:"Vardag & intressen", cats:["intressen","jobb","vardag","nytt"]},
+  {id:"vi", name:"Vi två", cats:["vi","narhet","uppskattning","lyssna","konflikt"]},
+  {id:"framtid", name:"Framtid & värderingar", cats:["varden","framtid","ritualer"]},
+  {id:"sex", name:"Intimitet & sex", cats:["sex","kropp"]}
+];
+const GROUP = {}, GNAME = {};
+GROUPS.forEach(g=>{ GNAME[g.id]=g.name; g.cats.forEach(c=>GROUP[c]=g.id); });
+
 // --- state ---
 const store = {get(k,d){try{const v=localStorage.getItem("skk_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}}, set(k,v){try{localStorage.setItem("skk_"+k,JSON.stringify(v))}catch(e){}}};
 let names = store.get("names",["Spelare 1","Spelare 2"]);
 let turn = store.get("turn",0);
 let used = new Set(store.get("used",[]));
-let off = new Set(store.get("off",[]));
+let off = new Set(store.get("offg",[]));
 let maxLvl = store.get("lvl",2);
 let mode = store.get("mode","deck");
 let current = null, rot = 0, spinning = false;
@@ -443,7 +447,7 @@ for (const t of ["S","K"]) for (const c of CATS[t]) c.items.forEach((it,i)=>{
   else all.push({key:t+"-"+c.id+"-"+i, t, cat:c, text:it[0], lvl:it[1], who:it[2], timer:it[3]||0, after:it[4]||"", note:it[5], nref:it[6]});
 });
 
-function pool(t){ return all.filter(x=>x.t===t && x.lvl<=maxLvl && !off.has(x.cat.id)); }
+function pool(t){ return all.filter(x=>x.t===t && x.lvl<=maxLvl && !off.has(GROUP[x.cat.id])); }
 function left(t){ const p=pool(t); const n=p.filter(x=>!used.has(x.key)).length; return n||p.length; }
 function draw(t){
   let p = pool(t); if(!p.length) return null;
@@ -478,7 +482,7 @@ function showCard(it, t){
     $("cText").textContent = "Inga kort kvar med de här inställningarna. Slå på fler kategorier eller öka djupet.";
     $("cAfter").hidden=true; $("cBase").textContent=""; $("infoBtn").hidden=true; $("timer").hidden=true; current=null; $("redraw").hidden=true; return; }
   current = it; $("redraw").hidden=false;
-  $("cType").textContent = (t==="S"?"Sanning":"Konka")+" · "+it.cat.name;
+  $("cType").textContent = (t==="S"?"Sanning":"Konka")+" · "+GNAME[GROUP[it.cat.id]];
   $("cLvl").textContent = LVL[it.lvl];
   $("cWho").innerHTML = whoLine(it);
   $("cText").innerHTML = fill(it.text);
@@ -549,10 +553,16 @@ $("done").onclick = ()=>{ turn = 1-turn; store.set("turn",turn); newTurn(); toTo
 document.querySelectorAll('input[name="mode"]').forEach(r=>{ r.checked = r.value===mode; r.addEventListener("change",()=>{ mode=r.value; store.set("mode",mode); newTurn(); }); });
 
 // --- inställningar ---
-function buildChips(t, el){
-  el.innerHTML = CATS[t].map(c=>`<label class="chip"><input type="checkbox" id="cat-${c.id}" ${off.has(c.id)?"":"checked"}>${esc(c.name)}</label>`).join("");
-  CATS[t].forEach(c=>$("cat-"+c.id).addEventListener("change",e=>{ e.target.checked?off.delete(c.id):off.add(c.id); store.set("off",[...off]); updCount(); }));
+function buildChips(el){
+  el.innerHTML = GROUPS.map(g=>`<label class="chip"><input type="checkbox" id="grp-${g.id}" ${off.has(g.id)?"":"checked"}>${esc(g.name)}</label>`).join("");
+  GROUPS.forEach(g=>$("grp-"+g.id).addEventListener("change",e=>{ e.target.checked?off.delete(g.id):off.add(g.id); store.set("offg",[...off]); updCount(); }));
 }
+// panel
+function openPanel(o){ $("panel").hidden=!o; $("backdrop").hidden=!o; $("gearBtn").setAttribute("aria-expanded",String(o)); (o?$("closePanel"):$("gearBtn")).focus(); }
+$("gearBtn").onclick = ()=>openPanel(true);
+$("closePanel").onclick = ()=>openPanel(false);
+$("backdrop").onclick = ()=>openPanel(false);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("panel").hidden) openPanel(false); });
 function updCount(){ $("count").textContent = `${pool("S").length} sanningar och ${pool("K").length} konkor med nuvarande val. Totalt ${all.filter(x=>x.t==="S").length} + ${all.filter(x=>x.t==="K").length} i banken.`; if(!current) renderTurn(); }
 document.querySelectorAll('input[name="lvl"]').forEach(r=>{ r.checked = +r.value===maxLvl; r.addEventListener("change",()=>{maxLvl=+r.value; store.set("lvl",maxLvl); updCount();}); });
 $("reset").onclick = ()=>{ used.clear(); store.set("used",[]); updCount(); $("reset").textContent="Alla kort är tillbaka"; setTimeout(()=>$("reset").textContent="Börja om med alla kort",1800); };
@@ -568,7 +578,7 @@ function view(v){
   window.scrollTo(0,0);
 }
 $("toPlay").onclick = ()=>view("play");
-$("toSrc").onclick = ()=>view("src");
+$("toSrc").onclick = ()=>{ openPanel(false); view("src"); };
 // helskärm
 (()=>{ const d=document, el=d.documentElement;
   const req = el.requestFullscreen||el.webkitRequestFullscreen, exit = d.exitFullscreen||d.webkitExitFullscreen;
@@ -580,5 +590,5 @@ $("toSrc").onclick = ()=>view("src");
   d.addEventListener("fullscreenchange",upd); d.addEventListener("webkitfullscreenchange",upd);
 })();
 
-buildWheel(); buildChips("S",$("chipsS")); buildChips("K",$("chipsK")); buildSources(); newTurn(); updCount();
+buildWheel(); buildChips($("chips")); buildSources(); newTurn(); updCount();
 </script>
