@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sanning/konka">
+<meta name="theme-color" content="#14121d">
+<title>Sanning eller konka, kortlek</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: en kolumn, hjulet överst, kortet under; källsidan som egen flik */
+:root{
+  --bg:#f2f0f7; --fg:#1e1a2d; --muted:#686379; --card:#ffffff; --line:#dcd7e8;
+  --s:#1f6c76; --k:#b8335a; --on:#ffffff; --soft-s:#e1eff0; --soft-k:#f7e3e9;
+  --display:"Gloock", Georgia, "Times New Roman", serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14121d; --fg:#ece9f5; --muted:#a29db6; --card:#1e1b2a; --line:#302c42;
+  --s:#5db6c0; --k:#ec7398; --on:#14121d; --soft-s:#1b3236; --soft-k:#3a1f2a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14121d; --fg:#ece9f5; --muted:#a29db6; --card:#1e1b2a; --line:#302c42;
+  --s:#5db6c0; --k:#ec7398; --on:#14121d; --soft-s:#1b3236; --soft-k:#3a1f2a; color-scheme:dark}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--body);font-size:16px;line-height:1.5}
+html,body{margin:0;min-height:100%}
+body{min-height:100dvh}
+.fs{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);display:grid;place-items:center;cursor:pointer;padding:0}
+.wrap{min-height:100dvh;box-sizing:border-box;max-width:640px;margin:0 auto;padding-top:max(20px,calc(env(safe-area-inset-top,0px) + 8px));padding-bottom:max(48px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:400;font-size:1.9rem;line-height:1.1;margin:0;text-wrap:balance}
+h1 .s{color:var(--s)} h1 .k{color:var(--k)}
+h2{font-family:var(--display);font-weight:400;font-size:1.35rem;margin:0;text-wrap:balance}
+h3{font-size:1rem;margin:0}
+nav{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+nav button{border:0;background:none;color:var(--muted);font:600 .85rem var(--body);padding:6px 12px;border-radius:999px;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--fg);color:var(--bg)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--s);outline-offset:2px}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.players label{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:.75rem;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.players input{font:500 1rem var(--body);color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0;width:100%;box-sizing:border-box}
+.players label.turn input{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+.turnline{font-size:1.05rem;color:var(--muted);text-align:center;margin:0}
+.turnline b{color:var(--fg)}
+.wheelbox{position:relative;width:min(100%,300px);aspect-ratio:1;margin:0 auto;max-width:100%}
+.wheelbox svg{width:100%;height:100%;display:block}
+#wheel{transform-origin:50% 50%;transition:transform 3.6s cubic-bezier(.17,.67,.21,1)}
+.pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;
+  border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid var(--fg);z-index:2}
+.hub{position:absolute;inset:0;margin:auto;width:28%;height:28%;border-radius:50%;border:0;cursor:pointer;
+  background:var(--fg);color:var(--bg);font:400 1.15rem var(--display);box-shadow:0 0 0 6px var(--bg)}
+.hub:disabled{cursor:default;opacity:.9}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{font:600 .95rem var(--body);border-radius:12px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.btn.s{border-color:var(--s);color:var(--s)} .btn.k{border-color:var(--k);color:var(--k)}
+.btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.card.s{border-top:6px solid var(--s)} .card.k{border-top:6px solid var(--k)}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.card.s .type{color:var(--s)} .card.k .type{color:var(--k)}
+.lvl{color:var(--muted);font-weight:600;letter-spacing:.04em}
+.q{font-family:var(--display);font-size:clamp(1.45rem,1.1rem + 1.4vw,2rem);line-height:1.3;margin:0;text-wrap:pretty}
+.base{font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin:0}
+.base b{color:var(--fg);font-weight:600}
+.timer{display:flex;align-items:center;gap:12px}
+.timer output{font:600 1.3rem var(--body);font-variant-numeric:tabular-nums;min-width:4ch}
+.empty{color:var(--muted);text-align:center;margin:0}
+details.settings{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+details.settings summary{cursor:pointer;font-weight:600}
+.set{display:flex;flex-direction:column;gap:14px;padding-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer;user-select:none}
+.chip input{accent-color:var(--fg);margin:0}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg label{font-size:.88rem;border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.small{font-size:.82rem;color:var(--muted);margin:0}
+.rules{font-size:.9rem;color:var(--muted);margin:0;padding-left:1.1em}
+/* källsida */
+.src{display:flex;flex-direction:column;gap:18px}
+.src p,.src li{max-width:65ch}
+.src section{display:flex;flex-direction:column;gap:8px}
+.ev{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:baseline;margin:0}
+.ev dt{font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.ev dt.st{background:var(--soft-s);color:var(--s)} .ev dt.md{background:var(--soft-k);color:var(--k)}
+.ev dd{margin:0;min-width:0}
+ol.refs{padding-left:1.2em;margin:0;display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.cats{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.cats li{border-left:3px solid var(--line);padding-left:10px}
+.cats li.s{border-color:var(--s)} .cats li.k{border-color:var(--k)}
+@media (prefers-reduced-motion: reduce){#wheel{transition-duration:.01s}}
+/* Kortleksläge och tydlig tur */
+.turnbox{text-align:center;display:flex;flex-direction:column;gap:2px}
+.turnbox .lbl{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.turnbox .name{font-family:var(--display);font-size:2.1rem;line-height:1.1;overflow-wrap:anywhere}
+.turnbox .hint{color:var(--muted);margin:0}
+.mode{display:flex;justify-content:center}
+.mode .seg label{padding:6px 14px}
+.decks{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 10px 10px 0}
+.deck{position:relative;height:180px;border-radius:16px;border:0;cursor:pointer;color:var(--on);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;font-family:var(--body)}
+.deck.s{background:var(--s);box-shadow:4px 4px 0 var(--bg),6px 6px 0 var(--s),10px 10px 0 var(--bg),12px 12px 0 var(--s)}
+.deck.k{background:var(--k);box-shadow:4px 4px 0 var(--bg),6px 6px 0 var(--k),10px 10px 0 var(--bg),12px 12px 0 var(--k)}
+.deck .dn{font:400 1.6rem var(--display)}
+.deck .ds{font-size:.85rem;opacity:.9}
+.deck .dc{font-size:.75rem;opacity:.85;margin-top:6px}
+.deck:active{transform:translate(2px,2px)}
+.who{font-weight:700;font-size:1.15rem;margin:0}
+.card.s .who{color:var(--s)} .card.k .who{color:var(--k)}
+.q .nm{font-family:var(--body);font-weight:700}
+.metar{margin-left:auto;display:flex;align-items:center;gap:10px}
+.info{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--muted);background:none;color:var(--muted);font:700 .85rem Georgia,serif;font-style:italic;cursor:pointer;padding:0;text-transform:none;letter-spacing:0}
+.info[aria-expanded="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.card{position:relative}
+.card.flip{animation:flip .6s linear}
+.card.flip::after{content:"";position:absolute;inset:-1px;border-radius:18px;animation:cover .6s linear forwards;pointer-events:none}
+.card.s.flip::after{background:var(--s)} .card.k.flip::after{background:var(--k)}
+@keyframes flip{0%{transform:perspective(1000px) rotateY(-180deg) scale(.92)}50%{transform:perspective(1000px) rotateY(-90deg) scale(.96)}100%{transform:perspective(1000px) rotateY(0) scale(1)}}
+@keyframes cover{0%,49.9%{opacity:1}50%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.card.flip,.card.flip::after{animation:none}.card.flip::after{opacity:0}}
+.after{font-size:.95rem;margin:0;padding:10px 12px;border-radius:10px;background:var(--bg)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1><span class="s">Sanning</span> eller <span class="k">konka</span></h1>
+    <button class="fs" id="fsBtn" aria-label="Helskärm" title="Helskärm"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path id="fsIcon" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </header>
+
+  <main id="view-play" style="display:flex;flex-direction:column;gap:18px">
+    <div class="players">
+      <label id="lab-p0">Spelare 1<input id="p0" value="Spelare 1" autocomplete="off"></label>
+      <label id="lab-p1">Spelare 2<input id="p1" value="Spelare 2" autocomplete="off"></label>
+    </div>
+
+    <div class="mode">
+      <div class="seg" role="radiogroup" aria-label="Spelsätt">
+        <label><input type="radio" name="mode" value="deck" checked>Kortlek</label>
+        <label><input type="radio" name="mode" value="wheel">Snurra hjul</label>
+      </div>
+    </div>
+
+    <section class="turnbox" id="turnbox" aria-live="polite">
+      <span class="lbl">Din tur</span>
+      <span class="name" id="turnName"></span>
+      <p class="hint" id="turnHint"></p>
+    </section>
+
+    <div id="pickArea">
+      <div class="decks" id="decks">
+        <button class="deck s" id="deckSan"><span class="dn">Sanning</span><span class="ds">Du svarar på en fråga</span><span class="dc" id="cntS"></span></button>
+        <button class="deck k" id="deckKon"><span class="dn">Konka</span><span class="ds">Du gör ett uppdrag</span><span class="dc" id="cntK"></span></button>
+      </div>
+      <div id="wheelArea" hidden>
+        <div class="wheelbox">
+          <div class="pointer" aria-hidden="true"></div>
+          <svg viewBox="0 0 200 200" aria-hidden="true"><g id="wheel"></g></svg>
+          <button class="hub" id="spin" aria-label="Snurra hjulet">Snurra</button>
+        </div>
+      </div>
+    </div>
+
+    <article class="card s" id="card" aria-live="polite" hidden>
+      <div class="meta"><span class="type" id="cType"></span><span class="metar"><span class="lvl" id="cLvl"></span><button class="info" id="infoBtn" aria-label="Visa vad kortet bygger på" aria-expanded="false">i</button></span></div>
+      <p class="who" id="cWho"></p>
+      <p class="q" id="cText"></p>
+      <p class="after" id="cAfter" hidden></p>
+      <div class="timer" id="timer" hidden>
+        <button class="btn" id="tBtn">Starta timer</button><output id="tOut"></output>
+      </div>
+      <div class="row">
+        <button class="btn" id="redraw">Hoppa över, nytt kort</button>
+        <button class="btn primary" id="done">Klar</button>
+      </div>
+      <p class="base" id="cBase" hidden></p>
+    </article>
+
+    <details class="settings">
+      <summary>Inställningar och regler</summary>
+      <div class="set">
+        <div>
+          <h3>Så spelar ni</h3>
+          <ul class="rules">
+            <li>Ni turas om. Namnet högst upp visar vems tur det är.</li>
+            <li>Den vars tur det är drar ett kort (eller snurrar) och läser det högt. Kortet talar alltid till den som drog det, och den andra nämns med namn.</li>
+            <li>Överst på kortet står vem som svarar eller gör. ”Ni gör båda” betyder att ni gör det tillsammans.</li>
+            <li>Tryck Klar när kortet är gjort. Då går turen över.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Djup</h3>
+          <div class="seg" role="radiogroup" aria-label="Djup">
+            <label><input type="radio" name="lvl" value="1">Lätt</label>
+            <label><input type="radio" name="lvl" value="2" checked>Djupare</label>
+            <label><input type="radio" name="lvl" value="3">Allt</label>
+          </div>
+          <p class="small">Precis som Arons 36 frågor går det att börja lätt och öka djupet under kvällen.</p>
+        </div>
+        <div><h3>Sanning, kategorier</h3><div class="chips" id="chipsS"></div></div>
+        <div><h3>Konka, kategorier</h3><div class="chips" id="chipsK"></div></div>
+        <div>
+          <h3>Regler</h3>
+          <ul class="rules">
+            <li>Båda får alltid hoppa över ett kort, utan förklaring och utan straff.</li>
+            <li>Den som lyssnar försöker förstå, inte försvara sig eller lösa.</li>
+            <li>Det som sägs i spelet används inte som vapen i nästa bråk.</li>
+          </ul>
+        </div>
+        <button class="btn" id="toSrc">Läs om forskningen bakom korten</button>
+        <button class="btn" id="reset">Börja om med alla kort</button>
+        <p class="small" id="count"></p>
+      </div>
+    </details>
+  </main>
+
+  <main id="view-src" class="src" hidden>
+    <button class="btn" id="toPlay" style="align-self:flex-start">← Tillbaka till spelet</button>
+    <section>
+      <h2>Vad spelet bygger på</h2>
+      <p>Frågorna och konkorna är valda för att träna det som relationsforskningen pekar ut som viktigt: att känna varandras inre värld, att visa sig sårbar och få ett lyhört svar, att uppskatta varandra, att göra nya saker ihop, att bråka på ett sätt som går att reparera, och att kunna prata om sex.</p>
+    </section>
+
+    <section>
+      <h2>Hur starkt är stödet?</h2>
+      <dl class="ev">
+        <dt class="st">Experiment</dt><dd>Strukturerat, stegvis självavslöjande skapar närhet (Aron 1997, främlingar; Welker 2014, par). Nya, spännande aktiviteter ihop höjde relationskvaliteten (Aron 2000). En kort övning i att se bråk ur en neutral tredje persons ögon bromsade nedgången i äktenskapskvalitet under ett år (Finkel 2013). Att se och diskutera relationsfilmer fungerade lika bra som kurser i kommunikation (Rogge 2013). Beröring från partnern dämpade stressreaktionen (Ditzen 2007).</dd>
+        <dt class="md">Samband</dt><dd>Lyhörda reaktioner på goda nyheter (Gable 2004), vardaglig tacksamhet (Algoe 2010), sexuell kommunikation (Mallory 2019, metaanalys) och vilja att möta partnerns sexuella behov (Muise 2013) hänger ihop med bättre relationer. Det visar samband, inte säkert orsak.</dd>
+        <dt class="md">Kliniskt</dt><dd>Gottmans begrepp (love maps, att vända sig mot, mjuk start, reparation) bygger på observationer av par. Grundidéerna har stöd, men hans exakta prediktionssiffror har kritiserats (Stanley m.fl. 2000). EFT har stöd i randomiserade studier för par i kris (Wiebe &amp; Johnson 2016), men det här spelet är inte terapi.</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Om man och kvinna</h2>
+      <p>De flesta studierna ovan är gjorda på olikkönade par. Skillnaderna mellan män och kvinnor i de här mekanismerna är oftast små, så samma saker hjälper båda. Två fynd som rör könsroller: när mannen tog emot inflytande från kvinnan i diskussioner höll äktenskapet bättre (Gottman 1998), och par som delade jämnt på hushållsarbetet var mer nöjda med sitt sexliv (Carlson 2016). Därför finns kategorin Vardag &amp; ansvar.</p>
+    </section>
+
+    <section>
+      <h2>Kategorierna</h2>
+      <ul class="cats" id="catList"></ul>
+    </section>
+
+    <section>
+      <h2>Källor</h2>
+      <ol class="refs" id="refList"></ol>
+    </section>
+
+    <section>
+      <h2>När spelet inte räcker</h2>
+      <p>Om ett ämne väcker mer än ni kan hantera själva erbjuder de flesta kommuner familjerådgivning. Vid våld, hot eller kontroll: Kvinnofridslinjen, <b>020-50 50 50</b>, dygnet runt.</p>
+    </section>
+  </main>
+</div>
+<script>
+const REFS = {
+  aron97:"Aron, A., Melinat, E., Aron, E. N., Vallone, R. D. & Bator, R. J. (1997). The experimental generation of interpersonal closeness. Personality and Social Psychology Bulletin, 23(4), 363–377.",
+  welker14:"Welker, K. M., Baker, L., Padilla, A., Holmes, H., Aron, A. & Slatcher, R. B. (2014). Effects of self-disclosure and responsiveness between couples on passionate love within couples. Personal Relationships, 21(4), 692–708.",
+  aron00:"Aron, A., Norman, C. C., Aron, E. N., McKenna, C. & Heyman, R. E. (2000). Couples' shared participation in novel and arousing activities and experienced relationship quality. Journal of Personality and Social Psychology, 78(2), 273–284.",
+  gable04:"Gable, S. L., Reis, H. T., Impett, E. A. & Asher, E. R. (2004). What do you do when things go right? The intrapersonal and interpersonal benefits of sharing positive events. Journal of Personality and Social Psychology, 87(2), 228–245.",
+  reis88:"Reis, H. T. & Shaver, P. (1988). Intimacy as an interpersonal process. I S. Duck (red.), Handbook of Personal Relationships (s. 367–389). Wiley.",
+  gottman99:"Gottman, J. M. & Silver, N. (1999). The Seven Principles for Making Marriage Work. Crown.",
+  gottman98:"Gottman, J. M., Coan, J., Carrère, S. & Swanson, C. (1998). Predicting marital happiness and stability from newlywed interactions. Journal of Marriage and the Family, 60(1), 5–22.",
+  driver04:"Driver, J. L. & Gottman, J. M. (2004). Daily marital interactions and positive affect during marital conflict among newlywed couples. Family Process, 43(3), 301–314.",
+  stanley00:"Stanley, S. M., Bradbury, T. N. & Markman, H. J. (2000). Structural flaws in the bridge from basic research on marriage to interventions for couples. Journal of Marriage and the Family, 62(1), 256–264.",
+  hazan87:"Hazan, C. & Shaver, P. (1987). Romantic love conceptualized as an attachment process. Journal of Personality and Social Psychology, 52(3), 511–524.",
+  wiebe16:"Wiebe, S. A. & Johnson, S. M. (2016). A review of the research in Emotionally Focused Therapy for couples. Family Process, 55(3), 390–407.",
+  algoe10:"Algoe, S. B., Gable, S. L. & Maisel, N. C. (2010). It's the little things: Everyday gratitude as a booster shot for romantic relationships. Personal Relationships, 17(2), 217–233.",
+  finkel13:"Finkel, E. J., Slotter, E. B., Luchies, L. B., Walton, G. M. & Gross, J. J. (2013). A brief intervention to promote conflict reappraisal preserves marital quality over time. Psychological Science, 24(8), 1595–1601.",
+  rogge13:"Rogge, R. D., Cobb, R. J., Lawrence, E., Johnson, M. D. & Bradbury, T. N. (2013). Is skills training necessary for the primary prevention of marital distress and dissolution? A 3-year experimental study of three interventions. Journal of Consulting and Clinical Psychology, 81(6), 949–961.",
+  ditzen07:"Ditzen, B., Neumann, I. D., Bodenmann, G., von Dawans, B., Turner, R. A., Ehlert, U. & Heinrichs, M. (2007). Effects of different kinds of couple interaction on cortisol and heart rate responses to stress in women. Psychoneuroendocrinology, 32(5), 565–574.",
+  kellerman89:"Kellerman, J., Lewis, J. & Laird, J. D. (1989). Looking and loving: The effects of mutual gaze on feelings of romantic love. Journal of Research in Personality, 23(2), 145–161.",
+  mallory19:"Mallory, A. B., Stanton, A. M. & Handy, A. B. (2019). Couples' sexual communication and dimensions of sexual function: A meta-analysis. The Journal of Sex Research, 56(7), 882–898.",
+  muise13:"Muise, A., Impett, E. A., Kogan, A. & Desmarais, S. (2013). Keeping the spark alive: Being motivated to meet a partner's sexual needs sustains sexual desire in long-term romantic relationships. Social Psychological and Personality Science, 4(3), 267–273.",
+  masters70:"Masters, W. H. & Johnson, V. E. (1970). Human Sexual Inadequacy. Little, Brown. (Sensate focus)",
+  carlson16:"Carlson, D. L., Miller, A. J., Sassler, S. & Hanson, S. (2016). The gendered division of housework and couples' sexual relationships: A reexamination. Journal of Marriage and Family, 78(4), 975–995."
+};
+const SHORTS = {aron97:"Aron m.fl. 1997",welker14:"Welker m.fl. 2014",aron00:"Aron m.fl. 2000",gable04:"Gable m.fl. 2004",reis88:"Reis & Shaver 1988",gottman99:"Gottman & Silver 1999",gottman98:"Gottman m.fl. 1998",driver04:"Driver & Gottman 2004",stanley00:"Stanley m.fl. 2000",hazan87:"Hazan & Shaver 1987",wiebe16:"Wiebe & Johnson 2016",algoe10:"Algoe m.fl. 2010",finkel13:"Finkel m.fl. 2013",rogge13:"Rogge m.fl. 2013",ditzen07:"Ditzen m.fl. 2007",kellerman89:"Kellerman m.fl. 1989",mallory19:"Mallory m.fl. 2019",muise13:"Muise m.fl. 2013",masters70:"Masters & Johnson 1970",carlson16:"Carlson m.fl. 2016"};
+const SHORT = k => SHORTS[k];
+
+// Kategorier. base = vad kategorin tränar, ref = källor.
+// {A} = den som drog kortet (tilltalas med du), {B} = den andra.
+// Sanning: [text, djup]. Den som drog svarar alltid.
+// Konka: [text, djup, vem, timer, efter, not, notref]
+//   vem: "A" = den som drog gör, "AB" = båda tillsammans, "AtB" = den som drog börjar, den andra svarar, "AqB" = den som drog frågar, den andra svarar
+const CATS = {
+ S: [
+  {id:"ursprung", name:"Ursprung & uppväxt", base:"Love maps: att känna partnerns historia och inre värld är en grund för vänskapen i parrelationen.", ref:["gottman99","reis88"], items:[
+   ["Vilket är ditt tidigaste minne, och vad tror du att det säger om dig?",1],
+   ["Beskriv rummet du sov i när du var tio år. Vad fanns på väggarna?",1],
+   ["Vilken roll hade du i klassen när du gick i skolan?",1],
+   ["Vilken plats från din uppväxt skulle du vilja visa {B}, och varför just den?",1],
+   ["Vad var du stolt över som barn som ingen vuxen riktigt såg?",2],
+   ["Vilken händelse innan du fyllde 18 har format dig mest?",2],
+   ["Vad var normalt hemma hos dig som barn som du senare förstod inte var normalt överallt?",2],
+   ["Vad behövde du som barn som du inte fick tillräckligt av?",3]]},
+  {id:"familj", name:"Familj", base:"Anknytningsteori: tidiga relationer formar hur vi söker och tar emot närhet som vuxna.", ref:["hazan87","gottman99"], items:[
+   ["Vilken tradition från din familj vill du behålla, och vilken vill du lämna?",1],
+   ["Vem i din familj är du mest lik, och på vilket sätt?",1],
+   ["Vad lärde dina föräldrar dig om pengar, med ord eller utan?",1],
+   ["Hur visade man kärlek i din familj: med ord, beröring, mat, saker eller handling?",2],
+   ["Hur hanterades bråk hemma när du växte upp? Ser du något av det i hur du bråkar i dag?",2],
+   ["Vad önskar du att {B} förstod om din relation till din mamma eller pappa?",2],
+   ["Vilken relation i din familj skulle du vilja reparera eller fördjupa?",2],
+   ["Finns det något i din familj som du skäms över eller sällan pratar om?",3]]},
+  {id:"intressen", name:"Intressen & glädje", base:"Love maps och self-expansion: att se vad som ger partnern energi gör att ni kan växa genom varandra.", ref:["gottman99","aron00"], items:[
+   ["Vad kan du prata om i en timme utan att bli uttråkad?",1],
+   ["Vilken bok, film eller låt har förändrat hur du ser på något?",1],
+   ["När känner du dig mest som dig själv?",1],
+   ["Om du fick en helt fri lördag på egen hand, vad skulle du göra?",1],
+   ["Vad är något litet i vardagen som gör dig oproportionerligt glad?",1],
+   ["Vilket intresse har du lagt på hyllan som du saknar?",2],
+   ["Vad skulle du vilja bli riktigt bra på i ditt liv?",2],
+   ["Vad har du länge velat att du och {B} ska prova tillsammans?",2]]},
+  {id:"jobb", name:"Jobb & drivkrafter", base:"Love maps och capitalization: att dela framgångar och få ett engagerat svar stärker relationen.", ref:["gottman99","gable04"], items:[
+   ["Vad är det bästa med ditt jobb som du sällan berättar om?",1],
+   ["Vad ville du bli när du var liten, och vad finns kvar av den drömmen?",1],
+   ["Vem på jobbet påverkar ditt humör mest, och hur?",1],
+   ["Vad stressar dig mest på jobbet just nu, på riktigt?",2],
+   ["När kände du dig senast riktigt kompetent? Berätta i detalj.",2],
+   ["Vad skulle du göra med ditt arbetsliv om pengar inte spelade någon roll?",2],
+   ["Hur vill du att {B} gör när du kommer hem efter en dålig dag?",2],
+   ["Vad är du rädd att misslyckas med i ditt yrkesliv?",3]]},
+  {id:"varden", name:"Värderingar & mening", base:"Gottmans gemensam mening och Arons 36 frågor: att förstå varandras djupaste värderingar skapar närhet.", ref:["aron97","gottman99"], items:[
+   ["Vad i världen gör dig arg på riktigt?",1],
+   ["Vilken egenskap beundrar du mest hos andra människor?",1],
+   ["Vad betyder ett bra liv för dig?",2],
+   ["Vilken åsikt har du ändrat på under de senaste fem åren?",2],
+   ["Vad skulle du stå upp för även om det kostade dig något?",2],
+   ["Vad är din relation till tro, andlighet eller mening?",2],
+   ["Om du visste att du skulle dö om ett år, vad skulle du ändra i hur du lever nu?",3],
+   ["Vad är det svåraste du har gått igenom, och vad tog du med dig därifrån?",3]]},
+  {id:"vardag", name:"Vardag & ansvar", base:"Jämn fördelning av hushållsarbete hänger ihop med högre sexuell tillfredsställelse, och att ta emot partnerns inflytande med stabilare relationer.", ref:["carlson16","gottman98"], items:[
+   ["Vilken hushållssyssla hatar du mest, och vilken gör du gärna?",1],
+   ["Hur vill du helst ladda om efter en lång vecka?",1],
+   ["Vad tycker du om hur du och {B} sköter pengarna tillsammans?",1],
+   ["Vilka osynliga uppgifter (planera, komma ihåg, boka) gör du som {B} kanske inte ser? Och vilka gör {B} som du kanske missar?",2],
+   ["Känns fördelningen av ansvar hemma rättvis för dig just nu? Ge en siffra från 1 till 10 och förklara.",2],
+   ["När kände du senast att {B} verkligen tog in din åsikt i ett beslut?",2],
+   ["Vilken sak i vardagen kunde {B} göra som skulle göra stor skillnad för dig?",2]]},
+  {id:"vi", name:"Vi två", base:"Anknytning och EFT: att veta när partnern känner sig trygg eller ensam gör det lättare att nå varandra.", ref:["hazan87","wiebe16","driver04"], items:[
+   ["Vad var ditt första intryck av {B}, ärligt?",1],
+   ["När insåg du att du var kär i {B}?",1],
+   ["Vilket är ditt favoritminne av dig och {B}?",1],
+   ["När känner du dig mest nära {B}?",2],
+   ["Vad gör {B} som får dig att känna dig trygg?",2],
+   ["Vilket bråk mellan er tror du att {B} har missförstått din sida av?",2],
+   ["Hur märker du att {B} behöver dig? Och hur tror du att {B} märker att du behöver hen?",2],
+   ["När känner du dig ensam i relationen, även när ni är tillsammans?",3],
+   ["Vad har du svårt att be {B} om?",3],
+   ["Vad är du rädd ska hända med dig och {B}?",3]]},
+  {id:"sex", name:"Intimitet & sex", base:"Par som pratar öppet om sex har bättre sexuell funktion och tillfredsställelse.", ref:["mallory19","muise13"], items:[
+   ["Vad tycker du är mest sexigt med {B} utanför sovrummet?",1],
+   ["När kände du dig senast riktigt åtrådd av {B}?",2],
+   ["Vad får dig att komma i stämning, och vad tar död på stämningen?",2],
+   ["Hur vill du helst att {B} tar initiativ, och hur vill du att {B} säger nej?",2],
+   ["Vad betyder sex för dig: närhet, lust, bekräftelse, avkoppling eller något annat?",2],
+   ["Hur ofta skulle du helst vilja ha sex, utan att tänka på vad som är normalt?",2],
+   ["Vad lärde du dig om sex när du växte upp, och vad har du fått lära om?",3],
+   ["Finns det något du skulle vilja prova med {B} som du inte har sagt högt?",3],
+   ["Finns det något i ert sexliv som du vill ha mer av, eller mindre av?",3]]},
+  {id:"framtid", name:"Framtid & drömmar", base:"Gottman: att känna och stötta varandras drömmar är en del av den gemensamma meningen.", ref:["gottman99"], items:[
+   ["Var vill du bo när du är 70?",1],
+   ["Vad vill du att du och {B} ska ha gjort tillsammans om fem år?",1],
+   ["Vilket äventyr vill du göra med {B} som ni aldrig har pratat om?",1],
+   ["Vilken dröm har du som du inte har berättat för {B}?",2],
+   ["Hur ser en vanlig tisdag ut i ditt drömliv om tio år?",2],
+   ["Vad vill du att folk ska säga om dig och {B} som par?",2],
+   ["Vad vill du att ni två ska föra vidare till barn eller till andra omkring er?",2],
+   ["Vad är du rädd att du ska ångra när du blir gammal?",3]]}
+ ],
+ K: [
+  {id:"narhet", name:"Närhet", base:"Sista steget i Arons studie var ömsesidig ögonkontakt, och i Kellermans studie ökade blicken känslor av kärlek. Beröring från partnern dämpar stress.", ref:["aron97","kellerman89","ditzen07"], items:[
+   ["Krama varandra i 30 sekunder utan att släppa. Andas lugnt.",1,"AB",30],
+   ["Visa {B} ett foto från din barndom och berätta vad som hände runt bilden.",1,"A"],
+   ["Titta varandra i ögonen i två minuter utan att prata.",2,"AB",120,"Efteråt berättar du först hur det kändes, sedan {B}."],
+   ["Berätta för {B} om ett tillfälle när du kände dig sårbar med hen, och vad som hjälpte.",2,"A"],
+   ["Säg till {B}: ”Det jag behöver mest från dig just nu är …” och avsluta meningen.",3,"AtB",0,"{B} svarar bara: ”Tack för att du berättar.”"]]},
+  {id:"uppskattning", name:"Uppskattning", base:"Vardaglig tacksamhet och beundran hänger ihop med att båda känner sig mer nöjda med relationen.", ref:["algoe10","gottman99"], items:[
+   ["Säg tre konkreta saker som {B} har gjort den senaste veckan och som du uppskattade.",1,"A"],
+   ["Skriv ett sms till {B} nu om en sak du beundrar hos hen. Läs det högt.",1,"A"],
+   ["Välj tre ord som beskriver {B} när hen är som bäst, och förklara varje ord.",1,"A"],
+   ["Berätta om en egenskap hos {B} som du beundrar, och ett tillfälle när du såg den.",2,"A"],
+   ["Tacka {B} för något från länge sedan som du aldrig tackade ordentligt för.",2,"A"]]},
+  {id:"lyssna", name:"Lyssna & bekräfta", base:"Aktivt och engagerat svar på partnerns nyheter, och att känna sig förstådd, är kärnan i intimitet.", ref:["gable04","reis88"], items:[
+   ["Berätta om något bra som hände dig den här veckan.",1,"AtB",0,"{B} ställer minst tre nyfikna följdfrågor innan ämnet får bytas."],
+   ["Fråga {B}: ”Hur mår du, på riktigt?” Lyssna sedan i två minuter utan att avbryta.",1,"AqB",120],
+   ["Avsluta meningen ”Jag känner mig sedd av dig när …” tre gånger.",2,"AtB",0,"Sedan avslutar {B} samma mening tre gånger."],
+   ["Berätta för {B} om något som oroar dig.",2,"AtB",0,"{B} sammanfattar sedan vad du sa och vad du verkar känna. Du säger om det stämmer."],
+   ["Berätta för {B} vad du behöver när du är ledsen eller arg: utrymme, närhet, ord eller lösningar?",2,"A"]]},
+  {id:"nytt", name:"Nytt tillsammans", base:"Par som gjorde nya och lite utmanande saker ihop fick högre relationskvalitet i experiment (self-expansion).", ref:["aron00"], items:[
+   ["Lär {B} något på fem minuter som du kan och {B} inte kan.",1,"A",300],
+   ["Gör en spellista tillsammans. Turas om att välja en låt från varje period i era liv.",1,"AB"],
+   ["Välj ett recept som ingen av er har lagat och bestäm vilken dag ni lagar det.",1,"AB"],
+   ["Planera en dejt som ingen av er har gjort förut. Bestäm datum innan nästa kort.",1,"AB"],
+   ["Bestäm något fysiskt utmanande ni ska göra ihop den här månaden, till exempel klättring, en lång vandring eller en ny sport.",2,"AB"],
+   ["Välj en film om en relation att se ihop. Prata efteråt om vad ni känner igen hos er själva.",2,"AB",0,"","Rogge m.fl. (2013): att se och diskutera relationsfilmer minskade risken för separation lika mycket som kurser i kommunikation.",["rogge13"]]]},
+  {id:"konflikt", name:"Konflikt & reparation", base:"Mjuk start, pauser vid översvämning och reparationsförsök skiljer par som håller ihop. En kort omtolkningsövning bromsade nedgång i äktenskapskvalitet.", ref:["gottman99","finkel13"], items:[
+   ["Kom överens om ett pausord för när ett bråk blir för hett, och hur ni tar upp det igen efter pausen.",1,"AB"],
+   ["Säg något du önskar från {B}, som en önskan och inte som kritik: ”Jag känner … när … och jag skulle önska …”",2,"AtB",0,"{B} lyssnar utan att försvara sig och säger vad hen hörde."],
+   ["Tänk på ert senaste bråk. Beskriv det i tre meningar så som en neutral person som vill er båda väl skulle beskriva det.",2,"A",0,"","Finkel m.fl. (2013): par som skrev om sina bråk ur en neutral tredje persons perspektiv behöll sin äktenskapskvalitet under ett år, medan kontrollgruppen sjönk.",["finkel13"]],
+   ["Be {B} om ursäkt för något specifikt, utan ”men”.",3,"AtB",0,"{B} svarar bara med hur det känns att höra det."],
+   ["Välj ett ämne ni ofta bråkar om. Berätta vilken dröm eller vilket värde som ligger bakom din ståndpunkt.",3,"AtB",0,"{B} får bara ställa frågor, inte argumentera."]]},
+  {id:"kropp", name:"Kropp & sex", base:"Sexuell kommunikation hänger ihop med bättre sexliv. Beröring utan krav (sensate focus) används inom sexologisk behandling.", ref:["mallory19","masters70","muise13"], items:[
+   ["Kyss varandra i en minut, långsamt, utan att gå vidare.",1,"AB",60],
+   ["Ge {B} fem minuters massage.",2,"A",300,"{B} styr och säger vad som känns bra."],
+   ["Berätta om ett tillfälle när du och {B} hade riktigt bra sex. Vad gjorde det så bra?",2,"AtB",0,"Sedan berättar {B} vad hen minns av samma tillfälle."],
+   ["Beröring utan mål: stryk {B} över armar, rygg och ansikte i fem minuter, utan att det ska leda till sex.",2,"A",300,"{B} säger vad som känns bra."],
+   ["Skriv var för sig en lista med fem ja, fem kanske och fem nej. Jämför och prata bara om det som båda har som ja eller kanske.",3,"AB"]]},
+  {id:"ritualer", name:"Ritualer & mening", base:"Gottman: återkommande ritualer för kontakt och en gemensam bild av vad ni står för bygger den gemensamma meningen.", ref:["gottman99"], items:[
+   ["Hitta på en egen ritual för att säga hej och hejdå varje dag. Testa den nu.",1,"AB"],
+   ["Bestäm nästa kväll utan skärmar och vad ni ska göra då.",1,"AB"],
+   ["Bestäm en kort veckoavstämning: när, var och vilka tre frågor ni ställer varandra.",1,"AB"],
+   ["Skriv tre meningar om vad ni står för som par.",2,"AB"],
+   ["Skriv varsitt kort brev till er själva om fem år. Läs högt för varandra.",2,"AB",0,"Du läser först, sedan {B}."]]}
+ ]
+};
+
+// --- state ---
+const store = {get(k,d){try{const v=localStorage.getItem("skk_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}}, set(k,v){try{localStorage.setItem("skk_"+k,JSON.stringify(v))}catch(e){}}};
+let names = store.get("names",["Spelare 1","Spelare 2"]);
+let turn = store.get("turn",0);
+let used = new Set(store.get("used",[]));
+let off = new Set(store.get("off",[]));
+let maxLvl = store.get("lvl",2);
+let mode = store.get("mode","deck");
+let current = null, rot = 0, spinning = false;
+const $ = id => document.getElementById(id);
+
+const all = [];
+for (const t of ["S","K"]) for (const c of CATS[t]) c.items.forEach((it,i)=>{
+  if(t==="S") all.push({key:t+"-"+c.id+"-"+i, t, cat:c, text:it[0], lvl:it[1], who:"S", timer:0});
+  else all.push({key:t+"-"+c.id+"-"+i, t, cat:c, text:it[0], lvl:it[1], who:it[2], timer:it[3]||0, after:it[4]||"", note:it[5], nref:it[6]});
+});
+
+function pool(t){ return all.filter(x=>x.t===t && x.lvl<=maxLvl && !off.has(x.cat.id)); }
+function left(t){ const p=pool(t); const n=p.filter(x=>!used.has(x.key)).length; return n||p.length; }
+function draw(t){
+  let p = pool(t); if(!p.length) return null;
+  let fresh = p.filter(x=>!used.has(x.key));
+  if(!fresh.length){ p.forEach(x=>used.delete(x.key)); fresh = p; }
+  if(current && fresh.length>1) fresh = fresh.filter(x=>x.key!==current.key);
+  const it = fresh[Math.floor(Math.random()*fresh.length)];
+  used.add(it.key); store.set("used",[...used]); return it;
+}
+
+// --- namn ---
+const nm = i => (names[i]||"").trim() || ("Spelare "+(i+1));
+const A = () => nm(turn), B = () => nm(1-turn);
+function fill(s){ return esc(s).replace(/\{A\}/g,'<span class="nm">'+esc(A())+'</span>').replace(/\{B\}/g,'<span class="nm">'+esc(B())+'</span>'); }
+function whoLine(it){
+  switch(it.who){
+    case "S": return esc(A())+" svarar";
+    case "A": return esc(A())+" gör";
+    case "AB": return "Ni gör båda, tillsammans";
+    case "AtB": return esc(A())+" börjar, sedan "+esc(B());
+    case "AqB": return esc(A())+" frågar, "+esc(B())+" svarar";
+  }
+}
+
+// --- render ---
+const LVL = {1:"Lätt",2:"Djupare",3:"Djupast"};
+function showCard(it, t){
+  stopTimer();
+  const card = $("card"); card.className = "card "+(t==="S"?"s":"k"); card.hidden = false;
+  $("pickArea").hidden = true;
+  if(!it){ $("cType").textContent = t==="S"?"Sanning":"Konka"; $("cLvl").textContent=""; $("cWho").textContent="";
+    $("cText").textContent = "Inga kort kvar med de här inställningarna. Slå på fler kategorier eller öka djupet.";
+    $("cAfter").hidden=true; $("cBase").textContent=""; $("infoBtn").hidden=true; $("timer").hidden=true; current=null; $("redraw").hidden=true; return; }
+  current = it; $("redraw").hidden=false;
+  $("cType").textContent = (t==="S"?"Sanning":"Konka")+" · "+it.cat.name;
+  $("cLvl").textContent = LVL[it.lvl];
+  $("cWho").innerHTML = whoLine(it);
+  $("cText").innerHTML = fill(it.text);
+  const after = it.t==="S" ? "{B} lyssnar utan att avbryta och får sedan ställa en följdfråga." : it.after;
+  $("cAfter").hidden = !after; if(after) $("cAfter").innerHTML = fill(after);
+  const refs = (it.nref||it.cat.ref).map(SHORT).join("; ");
+  $("cBase").hidden = true; $("infoBtn").setAttribute("aria-expanded","false"); $("infoBtn").hidden = false;
+  $("cBase").innerHTML = "<b>Bygger på:</b> "+esc(it.note||it.cat.base)+" <span>("+esc(refs)+")</span>";
+  $("timer").hidden = !it.timer; if(it.timer){ $("tOut").value = fmt(it.timer); $("tBtn").textContent="Starta timer"; }
+  $("done").textContent = "Klar, turen går till "+B();
+  renderTurn();
+}
+function flip(){ const c=$("card"); c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); }
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+let tInt=null;
+function stopTimer(){ if(tInt){clearInterval(tInt);tInt=null;} }
+$("infoBtn").onclick = ()=>{ const o = $("cBase").hidden; $("cBase").hidden = !o; $("infoBtn").setAttribute("aria-expanded", String(o)); };
+$("tBtn").onclick = ()=>{
+  if(tInt){ stopTimer(); $("tBtn").textContent="Starta timer"; $("tOut").value=fmt(current.timer); return; }
+  let l = current.timer; $("tBtn").textContent="Stoppa";
+  tInt = setInterval(()=>{ l--; $("tOut").value = fmt(Math.max(l,0)); if(l<=0){ stopTimer(); $("tOut").value="Klart"; $("tBtn").textContent="Starta igen"; } },1000);
+};
+
+function renderTurn(){
+  $("lab-p0").classList.toggle("turn",turn===0); $("lab-p1").classList.toggle("turn",turn===1);
+  $("turnName").textContent = A();
+  $("turnHint").textContent = current ? "Läs kortet högt." : (mode==="deck" ? "Dra ett kort: sanning eller konka." : "Snurra hjulet.");
+  $("cntS").textContent = left("S")+" kort"; $("cntK").textContent = left("K")+" kort";
+  $("decks").hidden = mode!=="deck"; $("wheelArea").hidden = mode!=="wheel";
+}
+function newTurn(){
+  stopTimer(); current=null; $("card").hidden = true; $("pickArea").hidden = false; renderTurn();
+}
+["p0","p1"].forEach((id,i)=>{ $(id).value = names[i]; $(id).addEventListener("input",e=>{names[i]=e.target.value; store.set("names",names); if(current) showCard(current,current.t); else renderTurn();}); });
+
+// --- hjul ---
+const N = 12, SEG = 360/N;
+function buildWheel(){
+  const g = $("wheel"); let h = "";
+  for(let i=0;i<N;i++){
+    const a0 = (i*SEG-90)*Math.PI/180, a1 = ((i+1)*SEG-90)*Math.PI/180;
+    const x0=100+98*Math.cos(a0), y0=100+98*Math.sin(a0), x1=100+98*Math.cos(a1), y1=100+98*Math.sin(a1);
+    const isS = i%2===0;
+    h += `<path d="M100,100 L${x0.toFixed(2)},${y0.toFixed(2)} A98,98 0 0,1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" fill="var(${isS?"--s":"--k"})" stroke="var(--bg)" stroke-width="1.5"/>`;
+    const mid = i*SEG+SEG/2;
+    h += `<text x="100" y="25" transform="rotate(${mid} 100 100)" text-anchor="middle" fill="var(--on)" font-family="Figtree, system-ui, sans-serif" font-weight="700" font-size="7.6" letter-spacing=".4">${isS?"SANNING":"KONKA"}</text>`;
+  }
+  g.innerHTML = h;
+}
+function spin(){
+  if(spinning) return; spinning = true; $("spin").disabled = true;
+  rot += 360*(4+Math.floor(Math.random()*3)) + Math.random()*360;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("wheel").style.transform = `rotate(${rot}deg)`;
+  setTimeout(()=>{
+    const at = ((360 - (rot%360)) % 360);
+    const t = (Math.floor(at/SEG) % N)%2===0 ? "S" : "K";
+    showCard(draw(t), t); flip(); toTop();
+    spinning = false; $("spin").disabled = false;
+  }, reduce?50:3700);
+}
+$("spin").onclick = spin;
+function toTop(){ $("turnbox").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}); }
+$("deckSan").onclick = ()=>{showCard(draw("S"),"S"); flip(); toTop();};
+$("deckKon").onclick = ()=>{showCard(draw("K"),"K"); flip(); toTop();};
+$("redraw").onclick = ()=>{ if(current){ showCard(draw(current.t), current.t); flip(); } };
+$("done").onclick = ()=>{ turn = 1-turn; store.set("turn",turn); newTurn(); toTop(); };
+document.querySelectorAll('input[name="mode"]').forEach(r=>{ r.checked = r.value===mode; r.addEventListener("change",()=>{ mode=r.value; store.set("mode",mode); newTurn(); }); });
+
+// --- inställningar ---
+function buildChips(t, el){
+  el.innerHTML = CATS[t].map(c=>`<label class="chip"><input type="checkbox" id="cat-${c.id}" ${off.has(c.id)?"":"checked"}>${esc(c.name)}</label>`).join("");
+  CATS[t].forEach(c=>$("cat-"+c.id).addEventListener("change",e=>{ e.target.checked?off.delete(c.id):off.add(c.id); store.set("off",[...off]); updCount(); }));
+}
+function updCount(){ $("count").textContent = `${pool("S").length} sanningar och ${pool("K").length} konkor med nuvarande val. Totalt ${all.filter(x=>x.t==="S").length} + ${all.filter(x=>x.t==="K").length} i banken.`; if(!current) renderTurn(); }
+document.querySelectorAll('input[name="lvl"]').forEach(r=>{ r.checked = +r.value===maxLvl; r.addEventListener("change",()=>{maxLvl=+r.value; store.set("lvl",maxLvl); updCount();}); });
+$("reset").onclick = ()=>{ used.clear(); store.set("used",[]); updCount(); $("reset").textContent="Alla kort är tillbaka"; setTimeout(()=>$("reset").textContent="Börja om med alla kort",1800); };
+
+// --- källsida ---
+function buildSources(){
+  $("catList").innerHTML = ["S","K"].flatMap(t=>CATS[t].map(c=>`<li class="${t==="S"?"s":"k"}"><b>${t==="S"?"Sanning":"Konka"}: ${esc(c.name)}.</b> ${esc(c.base)} <span class="small">(${c.ref.map(SHORT).map(esc).join("; ")})</span></li>`)).join("");
+  $("refList").innerHTML = Object.values(REFS).sort().map(r=>`<li>${esc(r)}</li>`).join("");
+}
+function view(v){
+  $("view-play").hidden = v!=="play"; $("view-src").hidden = v!=="src";
+  $("view-play").style.display = v==="play"?"flex":"none";
+  window.scrollTo(0,0);
+}
+$("toPlay").onclick = ()=>view("play");
+$("toSrc").onclick = ()=>view("src");
+// helskärm
+(()=>{ const d=document, el=d.documentElement;
+  const req = el.requestFullscreen||el.webkitRequestFullscreen, exit = d.exitFullscreen||d.webkitExitFullscreen;
+  const isFs = ()=>!!(d.fullscreenElement||d.webkitFullscreenElement);
+  if(!req || !(d.fullscreenEnabled||d.webkitFullscreenEnabled)){ $("fsBtn").hidden = true; return; }
+  const upd = ()=>{ const on=isFs(); $("fsBtn").setAttribute("aria-label", on?"Avsluta helskärm":"Helskärm"); $("fsBtn").title=$("fsBtn").getAttribute("aria-label");
+    $("fsIcon").setAttribute("d", on?"M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5":"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"); };
+  $("fsBtn").onclick = ()=>{ try{ isFs()? exit.call(d) : req.call(el); }catch(e){} };
+  d.addEventListener("fullscreenchange",upd); d.addEventListener("webkitfullscreenchange",upd);
+})();
+
+buildWheel(); buildChips("S",$("chipsS")); buildChips("K",$("chipsK")); buildSources(); newTurn(); updCount();
+</script>
