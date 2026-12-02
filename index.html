@@ -47,8 +47,13 @@ nav{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);bor
 nav button{border:0;background:none;color:var(--muted);font:600 .85rem var(--body);padding:6px 12px;border-radius:999px;cursor:pointer}
 nav button[aria-selected="true"]{background:var(--fg);color:var(--bg)}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--s);outline-offset:2px}
-.players{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.players label{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:.75rem;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.players{display:flex;flex-direction:column;gap:8px}
+.couple{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.couple .clbl{grid-column:1/-1;font-size:.72rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-weight:700;margin-bottom:-4px}
+.players label{min-width:0;display:flex}
+.players input::placeholder{color:var(--muted);opacity:.6}
+.rm{width:36px;height:38px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:0}
+.addc{align-self:center;background:none;border:0;color:var(--muted);font:600 .88rem var(--body);cursor:pointer;padding:4px 8px;text-decoration:underline;text-underline-offset:3px}
 .players input{font:500 1rem var(--body);color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0;width:100%;box-sizing:border-box}
 .players label.turn input{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
 .turnline{font-size:1.05rem;color:var(--muted);text-align:center;margin:0}
@@ -152,10 +157,7 @@ ol.refs{padding-left:1.2em;margin:0;display:flex;flex-direction:column;gap:6px;f
   </header>
 
   <main id="view-play" style="display:flex;flex-direction:column;gap:18px">
-    <div class="players">
-      <label id="lab-p0">Spelare 1<input id="p0" value="Spelare 1" autocomplete="off"></label>
-      <label id="lab-p1">Spelare 2<input id="p1" value="Spelare 2" autocomplete="off"></label>
-    </div>
+    <div class="players" id="players"></div>
 
     <div class="mode">
       <div class="seg" role="radiogroup" aria-label="Spelsätt">
@@ -432,8 +434,10 @@ GROUPS.forEach(g=>{ GNAME[g.id]=g.name; g.cats.forEach(c=>GROUP[c]=g.id); });
 
 // --- state ---
 const store = {get(k,d){try{const v=localStorage.getItem("skk_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}}, set(k,v){try{localStorage.setItem("skk_"+k,JSON.stringify(v))}catch(e){}}};
-let names = store.get("names",["Spelare 1","Spelare 2"]);
-let turn = store.get("turn",0);
+// Par: [[namn, namn], ...]. Ett par = vanligt spel, fler par = parmiddag.
+let couples = store.get("couples", null);
+if(!couples){ const old = store.get("names",["",""]).map(n=>/^Spelare [12]$/.test(n)?"":n); couples = [old]; }
+let turn = store.get("turn2",0);
 let used = new Set(store.get("used",[]));
 let off = new Set(store.get("offg",[]));
 let maxLvl = store.get("lvl",2);
@@ -459,9 +463,15 @@ function draw(t){
 }
 
 // --- namn ---
-const nm = i => (names[i]||"").trim() || ("Spelare "+(i+1));
+// Turordning: först person 1 i varje par, sedan person 2 i varje par
+const seq = () => { const o=[]; for(const p of [0,1]) couples.forEach((c,i)=>o.push([i,p])); return o; };
+const pname = (c,p) => (couples[c][p]||"").trim() || ("Spelare "+(c*2+p+1));
+const cur = () => { const q=seq(); return q[turn % q.length]; };
+const drawer = () => { const [c,p]=cur(); return pname(c,p); };
+const partner = () => { const [c,p]=cur(); return pname(c,1-p); };
+const nextName = () => { const q=seq(); const [c,p]=q[(turn+1)%q.length]; return pname(c,p); };
 // Den som drar kortet läser upp det. Kortet riktar sig (du) till motparten.
-const A = () => nm(1-turn), B = () => nm(turn);
+const A = () => partner(), B = () => drawer();
 function fill(s){ return esc(s).replace(/\{A\}/g,'<span class="nm">'+esc(A())+'</span>').replace(/\{B\}/g,'<span class="nm">'+esc(B())+'</span>'); }
 function whoLine(it){
   switch(it.who){
@@ -493,7 +503,7 @@ function showCard(it, t){
   $("cBase").hidden = true; $("infoBtn").setAttribute("aria-expanded","false"); $("infoBtn").hidden = false;
   $("cBase").innerHTML = "<b>Bygger på:</b> "+esc(it.note||it.cat.base)+" <span>("+esc(refs)+")</span>";
   $("timer").hidden = !it.timer; if(it.timer){ $("tOut").value = fmt(it.timer); $("tBtn").textContent="Starta timer"; }
-  $("done").textContent = "Klar, nu drar "+nm(1-turn);
+  $("done").textContent = "Klar, nu drar "+nextName();
   renderTurn();
 }
 function flip(){ const c=$("card"); c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); }
@@ -509,16 +519,27 @@ $("tBtn").onclick = ()=>{
 };
 
 function renderTurn(){
-  $("lab-p0").classList.toggle("turn",turn===0); $("lab-p1").classList.toggle("turn",turn===1);
-  $("turnName").textContent = nm(turn);
-  $("turnHint").textContent = current ? "Läs kortet högt för "+nm(1-turn)+"." : (mode==="deck" ? "Dra ett kort och läs det högt för "+nm(1-turn)+"." : "Snurra hjulet och läs kortet högt för "+nm(1-turn)+".");
+  const [tc,tp] = cur();
+  document.querySelectorAll(".players input").forEach(el=>el.parentElement.classList.toggle("turn", +el.dataset.c===tc && +el.dataset.p===tp));
+  $("turnName").textContent = drawer();
+  $("turnHint").textContent = current ? "Läs kortet högt för "+partner()+"." : (mode==="deck" ? "Dra ett kort och läs det högt för "+partner()+"." : "Snurra hjulet och läs kortet högt för "+partner()+".");
   $("cntAll").textContent = (left("S")+left("K"))+" kort i högen";
   $("decks").hidden = mode!=="deck"; $("wheelArea").hidden = mode!=="wheel";
 }
 function newTurn(){
   stopTimer(); current=null; $("card").hidden = true; $("pickArea").hidden = false; renderTurn();
 }
-["p0","p1"].forEach((id,i)=>{ $(id).value = names[i]; $(id).addEventListener("input",e=>{names[i]=e.target.value; store.set("names",names); if(current) showCard(current,current.t); else renderTurn();}); });
+function renderPlayers(){
+  const multi = couples.length>1;
+  $("players").innerHTML = couples.map((c,i)=>`<div class="couple">${multi?`<span class="clbl">Par ${i+1}</span>`:""}`+
+    [0,1].map(p=>`<label><input data-c="${i}" data-p="${p}" placeholder="Spelare ${i*2+p+1}" value="${esc(c[p]||"")}" autocomplete="off" aria-label="Namn, spelare ${i*2+p+1}"></label>`).join("")+
+    (multi?`<button class="rm" data-rm="${i}" aria-label="Ta bort par ${i+1}">×</button>`:"<span></span>")+`</div>`).join("")+
+    `<button class="addc" id="addCouple">+ Lägg till ett par (parmiddag)</button>`;
+  $("players").querySelectorAll("input").forEach(el=>el.addEventListener("input",()=>{ couples[+el.dataset.c][+el.dataset.p]=el.value; store.set("couples",couples); if(current) showCard(current,current.t); else renderTurn(); }));
+  $("players").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{ couples.splice(+b.dataset.rm,1); turn=0; store.set("couples",couples); store.set("turn2",turn); renderPlayers(); newTurn(); });
+  $("addCouple").onclick = ()=>{ couples.push(["",""]); store.set("couples",couples); renderPlayers(); renderTurn(); $("players").querySelector(`input[data-c="${couples.length-1}"]`).focus(); };
+}
+renderPlayers();
 
 // --- hjul ---
 const N = 12, SEG = 360/N;
@@ -550,7 +571,7 @@ $("spin").onclick = spin;
 function toTop(){ $("turnbox").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}); }
 $("deckAll").onclick = ()=>{ let t = Math.random()<.5?"S":"K"; if(!pool(t).length) t = t==="S"?"K":"S"; showCard(draw(t),t); flip(); toTop(); };
 $("redraw").onclick = ()=>{ if(current){ showCard(draw(current.t), current.t); flip(); } };
-$("done").onclick = ()=>{ turn = 1-turn; store.set("turn",turn); newTurn(); toTop(); };
+$("done").onclick = ()=>{ turn = (turn+1) % seq().length; store.set("turn2",turn); newTurn(); toTop(); };
 document.querySelectorAll('input[name="mode"]').forEach(r=>{ r.checked = r.value===mode; r.addEventListener("change",()=>{ mode=r.value; store.set("mode",mode); newTurn(); }); });
 
 // --- inställningar ---
